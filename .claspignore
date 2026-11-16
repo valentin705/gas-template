@@ -1,0 +1,4 @@
+# Relatif à rootDir (src/). Seuls .js/.gs/.html et appsscript.json partent vers Apps Script.
+**/*.md
+**/*.test.*
+**/.gitkeep

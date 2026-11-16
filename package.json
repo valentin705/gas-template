@@ -1,0 +1,14 @@
+{
+  "name": "gas-app",
+  "private": true,
+  "type": "module",
+  "description": "Google Apps Script web app (outillage local : lint GAS + tests Node)",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "lint:gas": "node scripts/gas-lint.mjs",
+    "test": "node --test \"tests/**/*.test.mjs\"",
+    "check": "node scripts/gas-lint.mjs && node --test \"tests/**/*.test.mjs\"",
+    "push": "clasp push",
+    "logs": "clasp tail-logs"
+  }
+}

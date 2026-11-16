@@ -1,0 +1,45 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm test:*)",
+      "Bash(npm run check:*)",
+      "Bash(npm run lint:gas:*)",
+      "Bash(node --test:*)",
+      "Bash(node scripts/gas-lint.mjs:*)",
+      "Bash(git status:*)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)",
+      "Bash(git show:*)",
+      "Bash(clasp --help:*)",
+      "Bash(clasp show-file-status:*)",
+      "Bash(clasp list-deployments:*)",
+      "Bash(clasp list-versions:*)",
+      "Bash(clasp tail-logs:*)"
+    ],
+    "ask": [
+      "Bash(clasp push:*)",
+      "Bash(clasp create-deployment:*)",
+      "Bash(clasp update-deployment:*)",
+      "Bash(clasp delete-deployment:*)",
+      "Bash(clasp create-version:*)",
+      "Bash(clasp deploy:*)",
+      "Bash(clasp undeploy:*)",
+      "Bash(git commit:*)",
+      "Bash(git push:*)"
+    ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/hooks/check-syntax.mjs\"",
+            "timeout": 20
+          }
+        ]
+      }
+    ]
+  }
+}

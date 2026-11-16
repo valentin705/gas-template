@@ -1,0 +1,8 @@
+{
+  "srcDir": "src",
+  "standalone": true,
+  "spreadsheetAllowedIn": ["DataService", "Setup"],
+  "publicRpcAllowlist": [],
+  "maxLinesInfo": 3000,
+  "maxLinesWarn": 5000
+}
