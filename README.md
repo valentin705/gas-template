@@ -29,7 +29,7 @@ Puis, dans Claude Code :
 | `.claude/agents/` | `gas-auditor`, `gas-perf`, `gas-tester`, `gas-documenter` |
 | `.claude/commands/` | `/init-gas`, `/audit`, `/deploy` |
 | `.claude/reference/gas-bonnes-pratiques.md` | Limites, patterns et pièges GAS |
-| `.claude/settings.json` | Permissions + hook de lint après chaque édition de `src/` |
+| `.claude/settings.json` | Permissions, hook de synchro git en début de session (pull `--ff-only` si sans risque), hook de lint après chaque édition de `src/` |
 | `scripts/gas-lint.mjs` | Lint des règles GAS (`npm run lint:gas`) |
 | `tests/gas-env.mjs` | Simulateur GAS pour `node --test` (`npm test`) |
 

@@ -11,6 +11,10 @@
 
 ## Mode de travail
 
+**Début de session** : le hook `SessionStart` (`scripts/hooks/session-sync.mjs`) synchronise le repo
+(`git pull --ff-only` seulement si la copie est propre et en retard). S'il remonte un message `[Synchro git]`
+avec ⚠️, le signaler à l'utilisateur **avant toute autre action** et attendre sa décision.
+
 L'utilisateur donne des fonctionnalités, des bugs ou des changements en langage naturel.
 Tu les implémentes **directement**, sans attendre de commande :
 
