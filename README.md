@@ -35,6 +35,24 @@ Puis, dans Claude Code :
 
 `npm run check` = lint + tests.
 
+## Déploiement automatique (GitHub Actions)
+
+`.github/workflows/deploy-gas.yml` permet de tout faire sans PC (ex. depuis Claude sur mobile) :
+
+- **push sur main** touchant `src/`, `.clasp.json` ou `.claspignore` → `npm run check` puis `clasp push`
+  (code de test, URL /dev) ;
+- **Actions → « Déployer sur Apps Script » → Run workflow**, case *prod* cochée → met aussi à jour
+  le déploiement de prod (même URL /exec, nouvelle version).
+
+Mise en place, une fois par dépôt :
+1. `clasp login` sur un PC, puis copier le contenu de `~/.clasprc.json` dans le secret
+   `CLASPRC_JSON` (Settings → Secrets and variables → Actions). Ne jamais le committer ni le coller dans un chat.
+2. Pour la prod : variable `GAS_DEPLOYMENT_ID` (même écran, onglet *Variables*) = ID donné par
+   `clasp list-deployments` (celui qui n'est pas `@HEAD`).
+
+Token expiré ou révoqué (changement de mot de passe, accès retiré, ~6 mois sans usage) : l'Action
+affiche « Token clasp expiré » → refaire `clasp login` et remplacer le secret.
+
 ## Maintenir le modèle
 
 Quand une amélioration (règle de lint, agent, commande) est faite dans un projet et sert partout,

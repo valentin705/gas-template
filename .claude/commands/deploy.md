@@ -7,6 +7,9 @@ argument-hint: "[push]  (push = seulement clasp push vers /dev, sans toucher au 
 
 Argument : `$ARGUMENTS`
 
+> Alternative sans PC : un push sur main touchant `src/` lance `clasp push` via GitHub Actions
+> (`.github/workflows/deploy-gas.yml`) ; la prod se met à jour par Actions → Run workflow, case *prod*.
+
 ## 1. Pré-vol (bloquant)
 
 - `npm run check` doit être vert. Sinon : s'arrêter et montrer les erreurs.

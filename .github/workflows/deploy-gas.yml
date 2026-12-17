@@ -1,0 +1,100 @@
+# Déploiement automatique vers Google Apps Script avec clasp.
+#
+# - Push sur main qui touche src/ (ou .clasp.json / .claspignore) → npm run check puis `clasp push`
+#   = mise à jour du code de test (URL /dev). Rien ne change pour les utilisateurs de /exec.
+# - Onglet Actions → « Déployer sur Apps Script » → Run workflow, case « prod » cochée
+#   → met aussi à jour le déploiement de prod (même URL /exec, nouvelle version).
+#
+# Mise en place (une seule fois par dépôt) :
+#   1. Secret `CLASPRC_JSON` = contenu de ~/.clasprc.json après `clasp login`
+#      (Settings → Secrets and variables → Actions → New repository secret).
+#   2. Pour la prod : variable `GAS_DEPLOYMENT_ID` = ID du déploiement de prod
+#      (`clasp list-deployments`, celui qui n'est pas @HEAD), dans l'onglet Variables.
+# Token expiré ou révoqué → refaire `clasp login` et remplacer le secret, le workflow ne change pas.
+
+name: Déployer sur Apps Script
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - '.clasp.json'
+      - '.claspignore'
+  workflow_dispatch:
+    inputs:
+      prod:
+        description: 'Mettre aussi à jour le déploiement de prod (/exec)'
+        type: boolean
+        default: false
+
+concurrency:
+  group: deploy-gas
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Vérifications (lint GAS + tests)
+        run: npm run check
+
+      - name: Vérifier la configuration
+        env:
+          CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
+        run: |
+          if [ ! -f .clasp.json ]; then
+            echo "::error::.clasp.json absent : lier le projet Apps Script d'abord (/init-gas)."
+            exit 1
+          fi
+          if [ -z "$CLASPRC_JSON" ]; then
+            echo "::error::Secret CLASPRC_JSON manquant : faire clasp login puis coller ~/.clasprc.json dans Settings → Secrets and variables → Actions."
+            exit 1
+          fi
+
+      - name: Installer clasp
+        run: npm install -g @google/clasp@3.4.1
+
+      - name: Écrire les identifiants clasp
+        env:
+          CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
+        run: |
+          umask 077
+          printf '%s' "$CLASPRC_JSON" > "$HOME/.clasprc.json"
+
+      - name: clasp push (/dev)
+        run: |
+          set +e
+          clasp push --force 2>&1 | tee clasp.log
+          status=${PIPESTATUS[0]}
+          if grep -qiE 'invalid_grant|invalid_client|unauthorized|not logged in|login required|No credentials' clasp.log; then
+            echo "::error::Token clasp expiré ou révoqué : refaire clasp login et remplacer le secret CLASPRC_JSON."
+            exit 1
+          fi
+          exit $status
+
+      - name: Mettre à jour la prod (/exec)
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.prod }}
+        env:
+          DEPLOYMENT_ID: ${{ vars.GAS_DEPLOYMENT_ID }}
+        run: |
+          if [ -z "$DEPLOYMENT_ID" ]; then
+            echo "::error::Variable GAS_DEPLOYMENT_ID manquante (clasp list-deployments → ID qui n'est pas @HEAD)."
+            exit 1
+          fi
+          # Sans --versionNumber, clasp crée une nouvelle version puis met à jour ce déploiement (même URL).
+          clasp update-deployment "$DEPLOYMENT_ID" --description "${GITHUB_SHA::7} via GitHub Actions"
+
+      - name: Effacer les identifiants
+        if: always()
+        run: rm -f "$HOME/.clasprc.json" clasp.log
