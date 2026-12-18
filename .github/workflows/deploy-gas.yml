@@ -1,6 +1,6 @@
 # Déploiement automatique vers Google Apps Script avec clasp.
 #
-# - Push sur main qui touche le code Apps Script → vérifications puis `clasp push`
+# - Push sur main (ou master) qui touche le code Apps Script → vérifications puis `clasp push`
 #   = mise à jour du code de test (URL /dev). Aussi lançable à la main : Actions → Run workflow.
 # - La prod (/exec) n'est JAMAIS touchée ici : choix volontaire, elle se met à jour à la main
 #   dans l'éditeur Apps Script (Déployer → Gérer les déploiements → nouvelle version), après la QA sur /dev.
@@ -20,7 +20,7 @@ name: Déployer sur Apps Script
 
 on:
   push:
-    branches: [main]
+    branches: [main, master]
     paths:
       - 'src/**'
       - '*.js'
