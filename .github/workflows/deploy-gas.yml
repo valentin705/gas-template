@@ -1,15 +1,12 @@
 # Déploiement automatique vers Google Apps Script avec clasp.
 #
 # - Push sur main qui touche src/ (ou .clasp.json / .claspignore) → npm run check puis `clasp push`
-#   = mise à jour du code de test (URL /dev). Rien ne change pour les utilisateurs de /exec.
-# - Onglet Actions → « Déployer sur Apps Script » → Run workflow, case « prod » cochée
-#   → met aussi à jour le déploiement de prod (même URL /exec, nouvelle version).
+#   = mise à jour du code de test (URL /dev). Aussi lançable à la main : Actions → Run workflow.
+# - La prod (/exec) n'est JAMAIS touchée ici : choix volontaire, elle se met à jour à la main
+#   dans l'éditeur Apps Script (Déployer → Gérer les déploiements → nouvelle version), après la QA sur /dev.
 #
-# Mise en place (une seule fois par dépôt) :
-#   1. Secret `CLASPRC_JSON` = contenu de ~/.clasprc.json après `clasp login`
-#      (Settings → Secrets and variables → Actions → New repository secret).
-#   2. Pour la prod : variable `GAS_DEPLOYMENT_ID` = ID du déploiement de prod
-#      (`clasp list-deployments`, celui qui n'est pas @HEAD), dans l'onglet Variables.
+# Mise en place (une seule fois par dépôt) : secret `CLASPRC_JSON` = contenu de ~/.clasprc.json
+# après `clasp login` (Settings → Secrets and variables → Actions → New repository secret).
 # Token expiré ou révoqué → refaire `clasp login` et remplacer le secret, le workflow ne change pas.
 
 name: Déployer sur Apps Script
@@ -22,11 +19,6 @@ on:
       - '.clasp.json'
       - '.claspignore'
   workflow_dispatch:
-    inputs:
-      prod:
-        description: 'Mettre aussi à jour le déploiement de prod (/exec)'
-        type: boolean
-        default: false
 
 concurrency:
   group: deploy-gas
@@ -82,18 +74,6 @@ jobs:
             exit 1
           fi
           exit $status
-
-      - name: Mettre à jour la prod (/exec)
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.prod }}
-        env:
-          DEPLOYMENT_ID: ${{ vars.GAS_DEPLOYMENT_ID }}
-        run: |
-          if [ -z "$DEPLOYMENT_ID" ]; then
-            echo "::error::Variable GAS_DEPLOYMENT_ID manquante (clasp list-deployments → ID qui n'est pas @HEAD)."
-            exit 1
-          fi
-          # Sans --versionNumber, clasp crée une nouvelle version puis met à jour ce déploiement (même URL).
-          clasp update-deployment "$DEPLOYMENT_ID" --description "${GITHUB_SHA::7} via GitHub Actions"
 
       - name: Effacer les identifiants
         if: always()

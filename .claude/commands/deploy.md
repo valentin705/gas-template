@@ -8,7 +8,7 @@ argument-hint: "[push]  (push = seulement clasp push vers /dev, sans toucher au 
 Argument : `$ARGUMENTS`
 
 > Alternative sans PC : un push sur main touchant `src/` lance `clasp push` via GitHub Actions
-> (`.github/workflows/deploy-gas.yml`) ; la prod se met à jour par Actions → Run workflow, case *prod*.
+> (`.github/workflows/deploy-gas.yml`) = /dev seulement. La prod (/exec) reste manuelle (éditeur Apps Script ou étape 3 ci-dessous).
 
 ## 1. Pré-vol (bloquant)
 
