@@ -46,6 +46,9 @@ Puis, dans Claude Code :
 
 Mise en place, une fois par dépôt : `clasp login` sur un PC, puis copier le contenu de `~/.clasprc.json`
 dans le secret `CLASPRC_JSON` (Settings → Secrets and variables → Actions). Ne jamais le committer ni le coller dans un chat.
+Si `.clasp.json` n'est pas committé (gitignoré), ajouter aussi la **variable** `GAS_SCRIPT_ID` (même écran, onglet
+*Variables*) = ID du script (Apps Script → Paramètres du projet). Le workflow est le même fichier pour tous les projets :
+rootDir `src` ou racine détecté seul, `npm run check` lancé seulement s'il existe.
 
 Token expiré ou révoqué (changement de mot de passe, accès retiré, ~6 mois sans usage) : l'Action
 affiche « Token clasp expiré » → refaire `clasp login` et remplacer le secret.

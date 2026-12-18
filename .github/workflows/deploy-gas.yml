@@ -1,12 +1,19 @@
 # Déploiement automatique vers Google Apps Script avec clasp.
 #
-# - Push sur main qui touche src/ (ou .clasp.json / .claspignore) → npm run check puis `clasp push`
+# - Push sur main qui touche le code Apps Script → vérifications puis `clasp push`
 #   = mise à jour du code de test (URL /dev). Aussi lançable à la main : Actions → Run workflow.
 # - La prod (/exec) n'est JAMAIS touchée ici : choix volontaire, elle se met à jour à la main
 #   dans l'éditeur Apps Script (Déployer → Gérer les déploiements → nouvelle version), après la QA sur /dev.
 #
+# Fichier identique dans tous les projets GAS : il s'adapte au dépôt.
+#   - Projet lié : `.clasp.json` committé (comme Cap), ou, s'il reste local (gitignoré),
+#     variable de dépôt `GAS_SCRIPT_ID` = ID du script (Apps Script → Paramètres du projet).
+#   - rootDir : `src` si `src/appsscript.json` existe, sinon la racine du dépôt.
+#   - `npm run check` lancé seulement si package.json le définit.
+#
 # Mise en place (une seule fois par dépôt) : secret `CLASPRC_JSON` = contenu de ~/.clasprc.json
-# après `clasp login` (Settings → Secrets and variables → Actions → New repository secret).
+# après `clasp login` (Settings → Secrets and variables → Actions → New repository secret),
+# + variable `GAS_SCRIPT_ID` si `.clasp.json` n'est pas dans le dépôt (onglet Variables).
 # Token expiré ou révoqué → refaire `clasp login` et remplacer le secret, le workflow ne change pas.
 
 name: Déployer sur Apps Script
@@ -16,6 +23,10 @@ on:
     branches: [main]
     paths:
       - 'src/**'
+      - '*.js'
+      - '*.gs'
+      - '*.html'
+      - 'appsscript.json'
       - '.clasp.json'
       - '.claspignore'
   workflow_dispatch:
@@ -39,19 +50,30 @@ jobs:
           node-version: 22  # node --test avec motif glob : Node 21+
 
       - name: Vérifications (lint GAS + tests)
-        run: npm run check
+        run: |
+          if [ -f package.json ] && node -e "process.exit(require('./package.json').scripts?.check ? 0 : 1)"; then
+            npm run check
+          else
+            echo "::notice::Pas de script npm « check » dans ce dépôt : vérifications sautées."
+          fi
 
       - name: Vérifier la configuration
         env:
           CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
+          GAS_SCRIPT_ID: ${{ vars.GAS_SCRIPT_ID }}
         run: |
-          if [ ! -f .clasp.json ]; then
-            echo "::error::.clasp.json absent : lier le projet Apps Script d'abord (/init-gas)."
-            exit 1
-          fi
           if [ -z "$CLASPRC_JSON" ]; then
             echo "::error::Secret CLASPRC_JSON manquant : faire clasp login puis coller ~/.clasprc.json dans Settings → Secrets and variables → Actions."
             exit 1
+          fi
+          if [ ! -f .clasp.json ]; then
+            if [ -z "$GAS_SCRIPT_ID" ]; then
+              echo "::error::.clasp.json absent du dépôt : ajouter la variable GAS_SCRIPT_ID (Settings → Secrets and variables → Actions → Variables) = ID du script Apps Script."
+              exit 1
+            fi
+            if [ -f src/appsscript.json ]; then root=src; else root=.; fi
+            printf '{"scriptId":"%s","rootDir":"%s"}\n' "$GAS_SCRIPT_ID" "$root" > .clasp.json
+            echo "::notice::.clasp.json généré (rootDir=$root) depuis la variable GAS_SCRIPT_ID."
           fi
 
       - name: Installer clasp
